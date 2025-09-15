@@ -1,0 +1,31 @@
+version: '3.8'
+services:
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+  embedding-service:
+    build: ./embedding-service
+    ports:
+      - "8100:8100"
+    volumes:
+      - ./embedding-service:/app
+  api-server:
+    build: ./api-server
+    ports:
+      - "8200:8200"
+    environment:
+      - EMBEDDING_SVC_URL=http://embedding-service:8100/query
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - GEMINI_API_URL=${GEMINI_API_URL}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      - embedding-service
+      - redis
+  client-app:
+    build: ./client-app
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api-server
